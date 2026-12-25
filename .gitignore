@@ -1,0 +1,14 @@
+# 构建中间产物
+build/
+ios/.theos/
+tools/__pycache__/
+tools/_icon_try/
+# 打包产物（在 GitHub Releases 里发布）
+dist/
+# 自检截图（本地产物）
+tools/shots_kernel/
+tools/shots_ios/
+# 构建时由安卓 assets 复制到 iOS 的页面副本
+ios/Resources/index.html
+*.pyc
+.DS_Store

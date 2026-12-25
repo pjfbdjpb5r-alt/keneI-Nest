@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F6F2E9">
+<title>keneI Nest</title>
+<style>
+  :root{
+    --bg:#F6F2E9;
+    --card:#FFFFFF;
+    --ink:#1D100E;
+    --ink-2:#6E6459;
+    --ink-3:#A79C8D;
+    --line:#E7DFCF;
+    --accent:#C5863A;
+    --accent-soft:#F4E6D0;
+    --shadow:0 1px 2px rgba(29,16,14,.04),0 4px 14px rgba(29,16,14,.045);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:var(--bg);color:var(--ink);overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"HarmonyOS Sans SC","MiSans","PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    -webkit-user-select:none;user-select:none;
+    -webkit-font-smoothing:antialiased;
+    -webkit-text-size-adjust:100%;
+  }
+  button{font-family:inherit;border:none;background:none;padding:0;margin:0;color:inherit;cursor:pointer;}
+  .app{height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden;}
+
+  /* 右上角棋盘格水印，呼应图标 */
+  .deco{
+    position:absolute;top:-30px;right:-36px;width:196px;height:196px;
+    display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
+    transform:rotate(12deg);opacity:.045;pointer-events:none;
+  }
+  .deco i{background:var(--ink);}
+  .deco i:nth-child(2),.deco i:nth-child(3){background:transparent;}
+
+  /* 顶部 */
+  .top{padding:calc(16px + env(safe-area-inset-top,0px)) 20px 4px;flex:none;position:relative;z-index:1;}
+  .bar{display:flex;align-items:center;justify-content:space-between;}
+  .brand{display:flex;align-items:center;gap:8px;}
+  .brand-name{font-size:14.5px;font-weight:800;letter-spacing:.02em;}
+  .glyph{width:20px;height:20px;display:block;border-radius:5px;flex:none;}
+  .live{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;}
+  .live i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:block;}
+  .hero{margin:16px 0 0;font-size:28px;line-height:1.25;font-weight:800;letter-spacing:.01em;}
+  .sub{margin:8px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.4;}
+
+  /* 开发者权限行 */
+  .dev-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;}
+  .dev-link{font-size:12.5px;font-weight:700;color:var(--accent);line-height:1.4;padding:2px 0;}
+  .dev-link:active{opacity:.55;}
+  .dev-link .dev-hint{font-weight:600;color:var(--ink-2);}
+  .dev-link.on .dev-hint{color:#3E7A52;}
+  .dev-test{color:var(--ink);background:var(--accent-soft);border-radius:10px;padding:5px 12px;font-size:12.5px;}
+  .dev-test[hidden]{display:none;}
+
+  /* 滚动区 */
+  .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 20px 6px;}
+  .scroll::-webkit-scrollbar{display:none;}
+  #content{padding-bottom:8px;}
+
+  /* 内核主卡片 */
+  .hero-card{background:var(--ink);color:#fff;border-radius:22px;padding:17px 18px 19px;position:relative;overflow:hidden;box-shadow:0 10px 24px rgba(29,16,14,.18);}
+  .hero-card::after{
+    content:'';position:absolute;right:-30px;bottom:-42px;width:150px;height:150px;
+    background:linear-gradient(#fff,#fff) 0 0/50% 50% no-repeat;opacity:.035;
+    background:conic-gradient(from 0deg, #fff 0 25%, transparent 0 50%, #fff 0 75%, transparent 0);
+    transform:rotate(12deg);
+  }
+  .hc-top{display:flex;align-items:center;justify-content:space-between;}
+  .hc-label{font-size:10.5px;font-weight:700;letter-spacing:.24em;color:#D9A45F;}
+  .hc-chip{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.11);color:#E9DCC3;}
+  .hc-chip.warn{background:var(--accent);color:#1D100E;}
+  .hc-name{margin-top:12px;font-size:27px;font-weight:800;line-height:1.2;letter-spacing:.01em;word-break:break-word;}
+  .hc-meta2{opacity:.82;}
+  .hc-meta{margin-top:9px;font-size:12px;color:rgba(255,255,255,.6);line-height:1.5;word-break:break-word;}
+
+  /* 四宫格指标 */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+  .tile{background:var(--card);border-radius:18px;padding:13px 14px 13px;box-shadow:var(--shadow);}
+  .t-label{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--ink-3);}
+  .t-val{margin-top:5px;font-size:24px;font-weight:800;line-height:1.15;letter-spacing:.01em;font-variant-numeric:tabular-nums;}
+  .t-val span{font-size:12.5px;font-weight:700;color:var(--ink-2);margin-left:2px;}
+  .t-sub{margin-top:5px;font-size:11.5px;color:var(--ink-2);line-height:1.45;}
+  .t-bar{margin-top:9px;height:5px;border-radius:3px;background:var(--line);overflow:hidden;}
+  .t-bar i{display:block;height:100%;border-radius:3px;background:var(--ink);}
+  .t-bar.amber i{background:var(--accent);}
+
+  /* 信息分区 */
+  .sec-title{margin:22px 2px 8px;font-size:12.5px;font-weight:800;letter-spacing:.14em;color:var(--ink-2);}
+  .card{background:var(--card);border-radius:18px;padding:2px 16px;box-shadow:var(--shadow);}
+  .row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #F2ECDF;}
+  .row:last-child{border-bottom:none;}
+  .k{flex:none;font-size:13px;color:var(--ink-2);padding-top:1px;}
+  .v{flex:1;text-align:right;font-size:13.5px;font-weight:600;line-height:1.45;word-break:break-word;}
+  .v.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:-.01em;}
+  .v .dim{color:var(--ink-3);font-weight:500;margin-left:2px;}
+  .v b{color:var(--accent);font-weight:800;}
+  .block{
+    margin:2px 0 14px;padding:11px 12px;background:#FBF8F1;border-radius:12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;line-height:1.65;color:var(--ink-2);word-break:break-all;text-align:left;
+  }
+  .blk-t{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--ink-3);margin-bottom:4px;}
+
+  .links{display:flex;justify-content:center;margin-top:20px;}
+  .link{font-size:13px;font-weight:700;color:var(--accent);padding:8px 12px;}
+  .link:active{opacity:.55;}
+  .foot{margin:6px 0 0;text-align:center;font-size:11px;color:var(--ink-3);line-height:1.5;}
+
+  /* 底部操作栏 */
+  .actions{
+    flex:none;display:flex;gap:10px;padding:10px 20px calc(14px + env(safe-area-inset-bottom,0px));
+    background:linear-gradient(to top,var(--bg) 62%,rgba(246,242,233,0));
+  }
+  .btn{flex:1;height:50px;border-radius:15px;font-size:14.5px;font-weight:700;transition:transform .1s,opacity .15s;}
+  .btn:active{transform:scale(.97);}
+  .btn.primary{background:var(--ink);color:#fff;box-shadow:0 6px 16px rgba(29,16,14,.2);}
+  .btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line);}
+
+  /* Root 提示条 */
+  .root-banner{
+    margin-top:12px;display:flex;gap:12px;align-items:flex-start;
+    background:#F6E7CF;border:1.5px solid rgba(197,134,58,.45);border-radius:18px;padding:13px 14px;
+  }
+  .rb-badge{
+    flex:none;width:30px;height:30px;border-radius:10px;background:var(--accent);color:#1D100E;
+    display:grid;place-items:center;font-size:16px;font-weight:800;
+  }
+  .rb-title{font-size:14px;font-weight:800;line-height:1.35;}
+  .rb-desc{margin-top:3px;font-size:12.5px;color:#7A5A2E;line-height:1.55;}
+
+  /* 评分卡 */
+  .score-card{
+    display:flex;align-items:center;gap:14px;background:var(--card);border-radius:18px;
+    padding:14px 16px;box-shadow:var(--shadow);margin-bottom:10px;
+  }
+  .score-num{flex:none;font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
+  .score-num span{font-size:12px;font-weight:700;color:var(--ink-3);margin-left:2px;}
+  .score-title{font-size:14.5px;font-weight:800;}
+  .score-sub{margin-top:3px;font-size:12px;color:var(--ink-2);line-height:1.45;}
+
+  /* 优化建议 */
+  .opt{padding:13px 0;border-bottom:1px solid #F2ECDF;}
+  .opt:last-child{border-bottom:none;}
+  .opt-top{display:flex;align-items:center;gap:8px;}
+  .dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--ink-3);}
+  .dot.ok{background:#3E7A52;}
+  .dot.warn{background:var(--accent);}
+  .dot.bad{background:#B23A2A;}
+  .dot.info{background:var(--ink-3);}
+  .opt-title{font-size:14px;font-weight:700;line-height:1.4;}
+  .opt-desc{margin-top:4px;font-size:12.5px;color:var(--ink-2);line-height:1.55;}
+  .opt-act{
+    margin-top:8px;display:inline-block;font-size:12.5px;font-weight:700;color:var(--accent);
+    background:var(--accent-soft);border-radius:10px;padding:6px 12px;
+  }
+  .opt-act:active{opacity:.6;}
+  .probe-act{
+    margin-top:12px;display:inline-block;font-size:12.5px;font-weight:700;color:#fff;background:var(--ink);
+    border-radius:10px;padding:8px 14px;
+  }
+  .probe-act:active{opacity:.7;}
+  .probe-act[disabled]{opacity:.45;}
+
+  /* 检测结果字样 */
+  .yes{color:var(--accent);font-weight:800;}
+  .no{color:var(--ink-3);font-weight:600;}
+  .note{padding:2px 0 13px;font-size:11.5px;color:var(--ink-3);line-height:1.55;}
+
+  /* 轻提示 */
+  .toast{
+    position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(8px);
+    background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20;white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* 更新公告弹层 */
+  .dev-right{display:flex;align-items:center;gap:8px;flex:none;}
+  .sheet-mask{position:fixed;inset:0;background:rgba(29,16,14,.46);display:flex;align-items:flex-end;justify-content:center;z-index:30;}
+  .sheet-mask[hidden]{display:none;}
+  .sheet{width:100%;max-width:640px;max-height:84%;background:var(--bg);border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 40px rgba(29,16,14,.28);}
+  .sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:16px 20px 10px;}
+  .sheet-title{font-size:17px;font-weight:800;}
+  .sheet-close{font-size:13.5px;font-weight:700;color:var(--accent);padding:6px 10px;}
+  .sheet-close:active{opacity:.55;}
+  .sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 20px 22px;}
+  .rel-plat{margin:12px 2px 2px;font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--ink-2);display:flex;align-items:center;gap:6px;}
+  .rel-plat .pd{width:7px;height:7px;border-radius:50%;background:#3E7A52;}
+  .rel-plat .pd.ios{background:#2F5A93;}
+  .rel{background:var(--card);border-radius:16px;padding:13px 16px 12px;margin-top:8px;box-shadow:var(--shadow);}
+  .rel-top{display:flex;align-items:center;gap:8px;}
+  .rel-ver{font-size:15px;font-weight:800;}
+  .rel-tag{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:#8A5A1F;}
+  .rel-tag.latest{background:var(--ink);color:#fff;}
+  .rel-date{margin-left:auto;font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;}
+  .rel-list{margin:7px 0 0;padding:0 0 0 16px;font-size:12.5px;color:var(--ink-2);line-height:1.65;}
+  .rel-list li{margin-top:2px;}
+
+  /* 大屏（iPad / 平板）：内容居中、字号放大、四宫格变四列 */
+  @media (min-width: 700px) {
+    body{background:#EFE9DB;}
+    .app{max-width:960px;margin:0 auto;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 24px 70px rgba(29,16,14,.10);}
+    .top{padding:calc(22px + env(safe-area-inset-top,0px)) 36px 6px;}
+    .brand-name{font-size:18px;}
+    .glyph{width:26px;height:26px;border-radius:6px;}
+    .live{font-size:13.5px;}
+    .hero{font-size:38px;margin-top:20px;}
+    .sub{font-size:15px;margin-top:10px;}
+    .dev-row{margin-top:12px;}
+    .dev-link{font-size:15px;}
+    .dev-link .dev-hint{font-size:15px;}
+    .dev-test{font-size:14.5px;padding:7px 15px;border-radius:12px;}
+    .scroll{padding:22px 36px 10px;}
+    .hero-card{border-radius:26px;padding:24px 26px 26px;}
+    .hc-label{font-size:12.5px;}
+    .hc-chip{font-size:13px;padding:5px 13px;}
+    .hc-name{font-size:40px;margin-top:14px;}
+    .hc-meta{margin-top:10px;font-size:14.5px;}
+    .root-banner{margin-top:16px;padding:16px 18px;border-radius:20px;gap:14px;}
+    .rb-badge{width:36px;height:36px;font-size:19px;border-radius:12px;}
+    .rb-title{font-size:17px;}
+    .rb-desc{font-size:14.5px;}
+    .tiles{grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px;}
+    .tile{padding:16px 18px;border-radius:20px;}
+    .t-label{font-size:12.5px;}
+    .t-val{font-size:32px;}
+    .t-val span{font-size:15px;}
+    .t-sub{font-size:13px;}
+    .t-bar{height:6px;margin-top:11px;}
+    .sec-title{font-size:14.5px;margin:28px 4px 10px;}
+    .card{border-radius:20px;padding:4px 22px;}
+    .row{padding:15px 0;}
+    .k{font-size:15px;}
+    .v{font-size:16px;}
+    .v.mono{font-size:14px;}
+    .note{font-size:13px;padding:3px 0 15px;}
+    .block{font-size:12.5px;padding:13px 14px;border-radius:14px;}
+    .blk-t{font-size:11px;}
+    .score-card{padding:18px 22px;border-radius:20px;}
+    .score-num{font-size:44px;}
+    .score-num span{font-size:14px;}
+    .score-title{font-size:17px;}
+    .score-sub{font-size:13.5px;}
+    .opt{padding:16px 0;}
+    .opt-title{font-size:16px;}
+    .opt-desc{font-size:14px;}
+    .opt-act{font-size:14px;padding:8px 14px;border-radius:12px;}
+    .probe-act{font-size:14px;padding:10px 16px;border-radius:12px;}
+    .links{margin-top:24px;}
+    .link{font-size:15px;padding:10px 14px;}
+    .foot{font-size:12.5px;}
+    .actions{padding:14px 36px calc(18px + env(safe-area-inset-bottom,0px));gap:14px;}
+    .btn{height:56px;font-size:16px;border-radius:17px;}
+    .toast{font-size:15px;padding:12px 20px;bottom:110px;}
+    .sheet-mask{align-items:center;}
+    .sheet{border-radius:22px;margin-bottom:44px;max-width:720px;}
+    .sheet-head{padding:20px 26px 12px;}
+    .sheet-title{font-size:20px;}
+    .sheet-body{padding:0 26px 26px;}
+    .rel-plat{font-size:13px;margin-top:14px;}
+    .rel{padding:16px 18px 14px;border-radius:18px;}
+    .rel-ver{font-size:17px;}
+    .rel-tag{font-size:11.5px;}
+    .rel-date{font-size:12.5px;}
+    .rel-list{font-size:14px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="deco" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <header class="top">
+    <div class="bar">
+      <div class="brand">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+          <defs>
+            <linearGradient id="kgrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#F05C52"/>
+              <stop offset="1" stop-color="#3D62D8"/>
+            </linearGradient>
+          </defs>
+          <rect width="24" height="24" rx="5" fill="#1D100E"/>
+          <rect x="13.4" y="2.4" width="8.4" height="8.4" rx="1.2" fill="#FFFFFF"/>
+          <rect x="2.2" y="13.2" width="8.4" height="8.4" rx="1.2" fill="#FFFFFF"/>
+          <circle cx="12" cy="12" r="3.3" fill="none" stroke="url(#kgrad)" stroke-width="1.6"/>
+          <circle cx="12" cy="12" r="1.1" fill="url(#kgrad)"/>
+        </svg>
+        <span class="brand-name">keneI Nest</span>
+      </div>
+      <span class="live"><i></i><span id="liveTime">读取中</span></span>
+    </div>
+    <h1 class="hero">我的手机</h1>
+    <p class="sub" id="subline">正在读取设备信息…</p>
+    <div class="dev-row">
+      <button class="dev-link" id="devToggle">开发者权限<span class="dev-hint" id="devHint">（点击开启）</span></button>
+      <span class="dev-right">
+        <button class="dev-link dev-test" id="phoneTest" hidden>手机测试 ›</button>
+        <button class="dev-link dev-test" id="noticeBtn">更新公告 ›</button>
+      </span>
+    </div>
+  </header>
+
+  <main class="scroll" id="scroll">
+    <div id="content"></div>
+  </main>
+
+  <footer class="actions">
+    <button class="btn ghost" id="copyBtn">复制报告</button>
+    <button class="btn primary" id="refreshBtn">刷新数据</button>
+  </footer>
+</div>
+
+<!-- 更新公告弹层 -->
+<div class="sheet-mask" id="noticeMask" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="更新公告">
+    <div class="sheet-head">
+      <span class="sheet-title">更新公告</span>
+      <button class="sheet-close" id="noticeClose">关闭</button>
+    </div>
+    <div class="sheet-body" id="noticeBody"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var contentEl = document.getElementById('content');
+  var sublineEl = document.getElementById('subline');
+  var liveEl = document.getElementById('liveTime');
+  var lastInfo = null;
+  var probingRoot = false;
+  var toastEl = null;
+  var toastTimer = null;
+
+  /* ---------- 桥接 ---------- */
+  function hasBridge() {
+    try { return !!(window.Sys && typeof window.Sys.getInfo === 'function'); } catch (e) { return false; }
+  }
+  function call(name, arg) {
+    try {
+      if (!window.Sys || typeof window.Sys[name] !== 'function') return null;
+      return arg === undefined ? window.Sys[name]() : window.Sys[name](arg);
+    } catch (e) { return null; }
+  }
+  function haptic() { call('haptic'); }
+
+  /* ---------- 格式化 ---------- */
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+  function fix(n, d) {
+    var p = Math.pow(10, d);
+    return String(Math.round(n * p) / p);
+  }
+  function bytes(b) {
+    if (b == null || b < 0) return '—';
+    if (b >= 1073741824) return fix(b / 1073741824, 1) + ' GB';
+    if (b >= 1048576) return fix(b / 1048576, 0) + ' MB';
+    return b + ' B';
+  }
+  function ghz(khz) {
+    if (!(khz > 0)) return '—';
+    if (khz >= 1000000) return fix(khz / 1000000, 2) + ' GHz';
+    return Math.round(khz / 1000) + ' MHz';
+  }
+  function dur(ms) {
+    if (ms == null || ms < 0) return '—';
+    var s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400);
+    var h = Math.floor(s % 86400 / 3600);
+    var m = Math.floor(s % 3600 / 60);
+    var sec = s % 60;
+    if (d > 0) return d + ' 天 ' + h + ' 小时 ' + m + ' 分';
+    if (h > 0) return h + ' 小时 ' + m + ' 分';
+    if (m > 0) return m + ' 分 ' + sec + ' 秒';
+    return sec + ' 秒';
+  }
+  function pctOf(a, b) {
+    if (!(b > 0)) return 0;
+    return Math.max(0, Math.min(100, Math.round(a / b * 100)));
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  var SELINUX_TXT = { 'Enforcing': '强制模式（Enforcing）', 'Permissive': '宽容模式（Permissive）' };
+  var BATT_STATUS = { 1: '未知', 2: '充电中', 3: '放电中', 4: '未充电', 5: '已充满' };
+  var BATT_PLUG = { 1: '交流电源', 2: 'USB', 3: '无线', 4: '底座' };
+  var BATT_HEALTH = { 1: '未知', 2: '良好', 3: '过热', 4: '已损坏', 5: '电压过高', 6: '故障', 7: '温度过低' };
+
+  function battText(info) {
+    var st = BATT_STATUS[info.battStatus] || '未知';
+    if (info.battStatus === 2 && info.battPlugged) {
+      st += '（' + (BATT_PLUG[info.battPlugged] || '电源') + '）';
+    }
+    return st;
+  }
+  function hasTemp(info) { return typeof info.battTemp === 'number' && info.battTemp > -1000; }
+  function tempText(info) { return hasTemp(info) ? fix(info.battTemp / 10, 1) + ' °C' : '—'; }
+
+  /* ---------- 渲染 ---------- */
+  function row(k, v, mono) {
+    return '<div class="row"><span class="k">' + esc(k) + '</span><span class="v' + (mono ? ' mono' : '') + '">' + v + '</span></div>';
+  }
+  function tile(label, valHtml, sub, barHtml) {
+    return '<div class="tile"><div class="t-label">' + label + '</div>'
+      + '<div class="t-val">' + valHtml + '</div>'
+      + '<div class="t-sub">' + sub + '</div>'
+      + (barHtml || '') + '</div>';
+  }
+  function section(sec) {
+    var h = '<h2 class="sec-title">' + esc(sec.title) + '</h2><div class="card">';
+    for (var i = 0; i < sec.rows.length; i++) h += row(sec.rows[i][0], sec.rows[i][1], sec.rows[i][2]);
+    if (sec.extra) h += sec.extra;
+    if (sec.note) h += '<div class="note">' + sec.note + '</div>';
+    if (sec.block) h += '<div class="block">' + sec.block + '</div>';
+    return h + '</div>';
+  }
+
+  /* Root / 越狱状态汇总：被动扫描结果（ksu/magisk/su）或 su 授权校验通过都算已 Root */
+  function rootState(info) {
+    var ios = !!info.ios;
+    var rooted = !!(info.ksu || info.magisk || info.su || info.rootGranted);
+    var rootFound = ios
+      ? (info.su ? '越狱环境' : '')
+      : [info.ksu ? 'KernelSU' : '', info.magisk ? 'Magisk' : '', info.apatch ? 'APatch' : '',
+          info.su ? 'su' : '', info.rootGranted ? 'su 授权（uid=0）' : ''].filter(Boolean).join(' / ');
+    return { rooted: rooted, found: rootFound, ios: ios };
+  }
+
+  function render(info) {
+    var pv = info.procVersion || '';
+    var clang = (pv.match(/clang version ([0-9][0-9A-Za-z._-]*)/) || [])[1] || '';
+    var builder = (pv.match(/\(([^()]*@[^()]*)\)/) || [])[1] || '';
+    var abis = (info.abis || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean).join(' / ');
+    var arch = info.arch || '';
+
+    var ios = !!info.ios;
+    var rs = rootState(info);
+    var rooted = rs.rooted;
+    var rootFound = rs.found;
+
+    var pf = info.profile || {};
+    var pm = !!pf.matched;
+    var name = pm && pf.name ? pf.name : [info.manufacturer, info.model].filter(Boolean).join(' ');
+    var swVer = pm && pf.software ? pf.software : (info.display || '');
+    var inch = (pm && pf.screenInch) ? pf.screenInch : (info.screenInchRaw > 0 ? info.screenInchRaw : 0);
+
+    var memUsed = Math.max(0, (info.memTotal || 0) - (info.memAvail || 0));
+    var memPct = pctOf(memUsed, info.memTotal);
+    var stoUsed = Math.max(0, (info.stoTotal || 0) - (info.stoAvail || 0));
+    var stoPct = pctOf(stoUsed, info.stoTotal);
+    var battPct = (typeof info.battPct === 'number' && info.battPct >= 0) ? info.battPct : null;
+
+    /* 顶部副标题 */
+    sublineEl.textContent = ios
+      ? name + ' · iOS ' + info.android + (info.buildId ? ' · ' + info.buildId : '')
+      : name + ' · Android ' + info.android + ' · API ' + info.sdk;
+
+    var h = '';
+
+    /* 内核主卡片 */
+    var heroMeta1 = '型号 ' + (info.model || '—') + (swVer ? ' · ' + (ios ? '系统版本 ' : '软件版本 ') + swVer : '');
+    var heroSpecs = [
+      (pm && pf.soc) || info.soc || info.cpuName || '',
+      inchTxt(inch),
+      (pm && pf.batteryMah) ? pf.batteryMah + ' mAh' : ''
+    ].filter(Boolean).join(' · ');
+    h += '<section class="hero-card">'
+      + '<div class="hc-top"><span class="hc-label">MY PHONE</span>'
+      + '<span class="hc-chip' + (rooted ? ' warn' : '') + '">' + (rooted ? (ios ? '已越狱' : '已 Root') : (ios ? '未越狱' : '未 Root')) + '</span></div>'
+      + '<div class="hc-name">' + esc(name) + '</div>'
+      + '<div class="hc-meta">' + esc(heroMeta1) + '</div>'
+      + '<div class="hc-meta hc-meta2">' + esc(heroSpecs) + '</div>'
+      + '</section>';
+
+    /* 未 Root 提示 */
+    if (!rooted) {
+      h += '<section class="root-banner">'
+        + '<span class="rb-badge">!</span>'
+        + '<div><div class="rb-title">' + (ios ? '未检测到越狱' : '未检测到 Root') + '</div>'
+        + '<div class="rb-desc">' + (ios
+          ? 'iOS 沙盒限制下只能读取公开信息（机型、系统版本、存储、电量等），内核频率、温度等节点读不到。本软件只做只读的越狱检测。'
+          : '本软件需要 Root 来读取手机信息进行优化。当前只能读取公开信息，内核温控、频率等节点可能读不到。若已 Root，请在下方「Root 检测」点「校验 Root 授权」。')
+        + '</div></section>';
+    }
+
+    /* 四宫格指标 */
+    var battSub = battText(info) + (hasTemp(info) ? ' · ' + fix(info.battTemp / 10, 1) + '°C' : '');
+    var memValHtml = (pm && pf.ramGB) ? Number(pf.ramGB).toFixed(2) + '<span> GB</span>' : bytes(info.memTotal).replace(' GB', '<span> GB</span>');
+    var stoValHtml = (pm && pf.storageGB) ? esc(pf.storageGB) + '<span> GB</span>' : bytes(info.stoTotal).replace(' GB', '<span> GB</span>');
+    h += '<section class="tiles">'
+      + tile('CPU',
+          esc(info.cores) + '<span> 核</span>',
+          info.freqMax > 0 ? '最高 ' + ghz(info.freqMax) : esc((pm && pf.soc) || '频率不可读'),
+          '')
+      + tile('内存',
+          memValHtml,
+          '可用 ' + bytes(info.memAvail) + ' · 已用 ' + memPct + '%',
+          '<div class="t-bar"><i style="width:' + memPct + '%"></i></div>')
+      + tile('存储',
+          stoValHtml,
+          '可用 ' + bytes(info.stoAvail) + ' · 已用 ' + stoPct + '%',
+          '<div class="t-bar"><i style="width:' + stoPct + '%"></i></div>')
+      + tile('电量',
+          battPct == null ? '—' : battPct + '<span>%</span>',
+          esc(battSub),
+          '<div class="t-bar amber"><i style="width:' + (battPct || 0) + '%"></i></div>')
+      + '</section>';
+
+    /* 本机信息（对照系统「关于本机」） */
+    var phoneRows = [];
+    phoneRows.push(['手机名称', esc(name)]);
+    phoneRows.push(['型号', esc(info.model || (pm ? pf.model : '') || '—')]);
+    phoneRows.push(['处理器', esc((pm && pf.soc) || info.soc || info.cpuName || '—')]);
+    if (pm && pf.batteryMah) phoneRows.push(['电池容量', esc(pf.batteryMah) + ' mAh <span class="dim">典型值</span>']);
+    phoneRows.push(['运行内存', (pm && pf.ramGB) ? Number(pf.ramGB).toFixed(2) + ' GB' : bytes(info.memTotal)]);
+    phoneRows.push(['存储空间', (pm && pf.storageGB)
+      ? esc(pf.storageGB) + ' GB <span class="dim">标称 · 已用 ' + stoPct + '%</span>'
+      : bytes(info.stoTotal) + ' <span class="dim">已用 ' + stoPct + '%</span>']);
+    phoneRows.push(['软件版本', esc(swVer || '—'), true]);
+    if (pm && pf.platform) phoneRows.push(['性能平台', esc(pf.platform)]);
+    if (pm && pf.charge) phoneRows.push(['充电', esc(pf.charge)]);
+    phoneRows.push(['屏幕', esc(inchTxt(inch) || '—')]);
+    phoneRows.push(ios
+      ? ['iOS 版本', esc(info.android) + ' <span class="dim">' + esc(info.buildId || '') + '</span>']
+      : ['Android 版本', esc(info.android) + ' <span class="dim">API ' + esc(info.sdk) + '</span>']);
+    h += section({ title: '本机信息', rows: phoneRows });
+
+    /* 推荐优化 */
+    h += buildSuggestions(info);
+
+    /* 内核信息 */
+    var kernRows = [
+      ['内核版本', esc((ios ? 'Darwin ' : '') + (info.kernel || '—')), true],
+      ['架构', esc(arch || '—') + (abis && abis !== arch ? ' <span class="dim">' + esc(abis) + '</span>' : '')],
+      ['内核编译器', clang ? 'clang ' + esc(clang) : '—'],
+      ['构建主机', builder ? esc(builder) : '—', true]
+    ];
+    if (!ios) {
+      kernRows.push(['SELinux', esc(SELINUX_TXT[info.selinux] || '未知')]);
+      kernRows.push(['安全补丁', esc(info.securityPatch || '—')]);
+    }
+    kernRows.push(['开机时长', dur(info.elapsed)]);
+    if (!ios) kernRows.push(['深度睡眠', dur(info.elapsed - info.uptime)]);
+    h += section({
+      title: '内核信息',
+      rows: kernRows,
+      block: pv
+        ? '<span class="blk-t">' + (ios ? 'uname -a' : '/proc/version') + '</span>' + esc(pv)
+        : '<span class="blk-t">' + (ios ? 'uname -a' : '/proc/version') + '</span>读取受限（系统限制）'
+    });
+
+    /* Root 检测（只读） */
+    var checkRows = [];
+    checkRows.push(['检测结论', rooted ? ('<b>检测到 ' + esc(rootFound) + '</b>') : (ios ? '未检测到越狱' : '未检测到 Root')]);
+    var checks = info.rootChecks || [];
+    for (var ci = 0; ci < checks.length; ci++) {
+      var ck = checks[ci];
+      if (ck.name === '系统签名') {
+        checkRows.push([ck.name,
+          '<span class="' + (ck.found ? 'yes' : 'no') + '">' + (ck.found ? 'test-keys' : 'release-keys') + '</span>'
+          + ' <span class="dim">' + (ck.found ? '非官方签名' : '官方签名') + '</span>']);
+      } else {
+        checkRows.push([ck.name,
+          '<span class="' + (ck.found ? 'yes' : 'no') + '">' + (ck.found ? '发现' : '未发现') + '</span>'
+          + ' <span class="dim">' + esc(ck.detail) + '</span>']);
+      }
+    }
+    if (!ios) checkRows.push(['SELinux', esc(SELINUX_TXT[info.selinux] || '未知')]);
+    checkRows.push(ios
+      ? ['本软件提权', '未申请（只读检测）']
+      : ['权限使用', '仅只读 su -c id · 不改系统']);
+    var probeBtn = '';
+    if (!ios) {
+      probeBtn = '<button class="probe-act" id="rootProbeBtn"' + (probingRoot ? ' disabled' : '') + '>'
+        + (probingRoot ? '等待 Root 授权…' : (info.rootGranted ? '重新校验 Root 授权 ›' : '校验 Root 授权（只读） ›')) + '</button>';
+    }
+    h += section({
+      title: ios ? '越狱检测' : 'Root 检测',
+      rows: checkRows,
+      extra: probeBtn,
+      note: ios
+        ? '只做只读的路径与 URL Scheme 存在性检查：不申请任何权限、不修改任何系统设置。'
+        : '被动扫描只读文件 / 路径，不触发授权；点「校验 Root 授权」后才会请求 su 授权并执行只读命令 su -c id，不修改任何系统设置；授权成功后下次打开自动静默复查。'
+    });
+
+    /* 处理器 */
+    var cpuRows = [
+      ['SoC', esc(info.soc || info.cpuName || '—')]
+    ];
+    if (info.socMfr) cpuRows.push(['SoC 厂商', esc(info.socMfr)]);
+    cpuRows.push(['核心数', esc(info.cores) + ' 核']);
+    if (info.freqMax > 0 || info.freqMin > 0) {
+      cpuRows.push(['频率范围', ghz(info.freqMin) + ' – ' + ghz(info.freqMax)]);
+    } else {
+      cpuRows.push(['频率范围', '<span class="dim">系统限制，不可读</span>']);
+    }
+    if (info.freqNow > 0) cpuRows.push(['当前频率', ghz(info.freqNow) + ' <span class="dim">各核平均</span>']);
+    if (info.cpuName && info.cpuName !== info.soc) cpuRows.push(['cpuinfo', esc(info.cpuName)]);
+    h += section({ title: '处理器', rows: cpuRows });
+
+    /* 内存 */
+    h += section({
+      title: '内存',
+      rows: [
+        ['总内存', bytes(info.memTotal)],
+        ['已用内存', bytes(memUsed) + ' <span class="dim">' + memPct + '%</span>'],
+        ['可用内存', bytes(info.memAvail)],
+        ['低内存阈值', bytes(info.memThreshold)],
+        ['低内存模式', info.lowRam ? '是' : '否']
+      ]
+    });
+
+    /* 存储 */
+    h += section({
+      title: '存储 · 数据分区',
+      rows: [
+        ['总容量', bytes(info.stoTotal)],
+        ['已使用', bytes(stoUsed) + ' <span class="dim">' + stoPct + '%</span>'],
+        ['可用空间', bytes(info.stoAvail)]
+      ]
+    });
+
+    /* 电池 */
+    var voltTxt = (info.battVolt > 0) ? fix(info.battVolt / 1000, 2) + ' V' : '—';
+    var battRows = [];
+    if (ios) {
+      battRows.push(['电量', battPct == null ? '—' : battPct + '%']);
+      battRows.push(['状态', esc(battText(info))]);
+      h += section({ title: '电池', rows: battRows, note: 'iOS 不向 App 公开电池温度、电压、健康度与实时电流。' });
+    } else {
+      if (pm && pf.batteryMah) battRows.push(['额定容量', esc(pf.batteryMah) + ' mAh <span class="dim">典型值</span>']);
+      if (info.chargeCounter > 0) battRows.push(['当前电量', Math.round(info.chargeCounter / 1000) + ' mAh']);
+      battRows.push(['电量', battPct == null ? '—' : battPct + '%']);
+      battRows.push(['状态', esc(battText(info))]);
+      var watts = chargeWatts(info);
+      if (watts != null) battRows.push(['充电功率', fix(watts, 1) + ' W <span class="dim">实时</span>']);
+      battRows.push(['温度', tempText(info)]);
+      battRows.push(['电压', voltTxt]);
+      battRows.push(['健康状态', esc(BATT_HEALTH[info.battHealth] || '未知')]);
+      battRows.push(['电池技术', esc(info.battTech || '—')]);
+      h += section({ title: '电池', rows: battRows });
+    }
+
+    /* 系统 */
+    var sysRows = [
+      [ios ? 'iOS 版本' : 'Android 版本', ios
+        ? esc(info.android) + ' <span class="dim">' + esc(info.buildId || '') + '</span>'
+        : esc(info.android) + ' <span class="dim">API ' + esc(info.sdk) + '</span>'],
+      ['设备型号', esc(info.model)],
+      ['制造商', esc(info.manufacturer)],
+      ['品牌 / 代号', esc(info.brand) + ' <span class="dim">/ ' + esc(info.device) + '</span>'],
+      ['Build ID', esc(info.buildId || '—'), true],
+      ['屏幕分辨率', esc(info.screenW) + ' × ' + esc(info.screenH) + (ios
+        ? ' <span class="dim">' + esc(info.screenScale || 0) + 'x</span>'
+        : ' <span class="dim">' + esc(info.dpi) + ' dpi</span>')],
+      ['刷新率', info.refreshRate ? fix(info.refreshRate, 1) + ' Hz' : '—'],
+      ['传感器', ios ? '—' : esc(info.sensors) + ' 个'],
+      ['支持的 ABI', esc(abis || '—'), true]
+    ];
+    h += section({ title: '系统', rows: sysRows });
+
+    /* 系统设置（只读） */
+    if (ios) {
+      var THERMAL = { 0: '正常', 1: '偏温', 2: '较热', 3: '严重过热' };
+      h += section({
+        title: '系统状态 · 只读',
+        rows: [
+          ['低电量模式', info.powerSave ? '已开启' : '未开启'],
+          ['减弱动态效果', info.reduceMotion ? '已开启' : '未开启'],
+          ['设备热状态', esc(THERMAL[info.thermal] || '未知')]
+        ],
+        note: 'iOS 只公开这些状态；仅作参考，不会修改任何设置。'
+      });
+    } else {
+      h += section({
+        title: '系统设置 · 只读',
+        rows: [
+          ['开发者选项', info.devOptions ? '已开启' : '未开启'],
+          ['USB 调试', info.adb ? '已开启' : '未开启'],
+          ['动画缩放', esc(animTxt(info.animScale))],
+          ['屏幕休眠', esc(timeoutTxt(info.screenTimeout))],
+          ['省电模式', info.powerSave ? '已开启' : '未开启']
+        ],
+        note: '仅读取系统设置的当前值作参考，不会修改任何设置。'
+      });
+    }
+
+    h += '<div class="links"><button class="link" id="settingsLink">打开系统设置 ›</button></div>'
+      + '<p class="foot">keneI Nest · 数据全部在本机读取，不联网、不上传</p>';
+
+    contentEl.innerHTML = h;
+
+    var acts = contentEl.querySelectorAll('.opt-act');
+    for (var ai = 0; ai < acts.length; ai++) {
+      acts[ai].addEventListener('click', function () {
+        haptic();
+        call('openSetting', this.getAttribute('data-action'));
+      });
+    }
+
+    var sl = document.getElementById('settingsLink');
+    if (sl) sl.addEventListener('click', function () { haptic(); call('openSettings'); });
+
+    var rpb = document.getElementById('rootProbeBtn');
+    if (rpb) rpb.addEventListener('click', onRootProbeClick);
+
+    /* 更新时间 */
+    var d = new Date();
+    liveEl.textContent = '更新于 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+
+  function animTxt(v) {
+    if (typeof v !== 'number' || v < 0) return '未知';
+    if (v === 0) return '已关闭';
+    return fix(v, 1).replace(/\.0$/, '') + 'x';
+  }
+  function chargeWatts(info) {
+    if (!(info.battPlugged > 0) || !(info.battVolt > 0) || !info.battCurrent) return null;
+    var c = Math.abs(info.battCurrent);
+    var amps = c > 20000 ? c / 1e6 : c / 1e3; // 多数机型返回 µA，少数返回 mA
+    var w = amps * info.battVolt / 1000;
+    if (!(w > 0) || w > 300) return null;
+    return w;
+  }
+  function inchTxt(v) {
+    if (!(v > 0)) return '';
+    return fix(v, 2).replace(/(\.\d)0$/, '$1') + ' 英寸';
+  }
+
+  function timeoutTxt(ms) {
+    if (!(ms > 0)) return '未知';
+    var sec = Math.round(ms / 1000);
+    if (sec >= 60) return Math.round(sec / 60) + ' 分钟';
+    return sec + ' 秒';
+  }
+
+  /* 根据当前设备状态生成「推荐优化」列表（只做建议和设置页跳转，不修改任何设置） */
+  function buildSuggestions(info) {
+    var ios = !!info.ios;
+    var rs = rootState(info);
+    var rooted = rs.rooted;
+    var rootFound = rs.found;
+    var battPct = (typeof info.battPct === 'number' && info.battPct >= 0) ? info.battPct : null;
+    var charging = info.battStatus === 2 || info.battPlugged > 0 && info.battStatus === 5;
+    var tempC = hasTemp(info) ? info.battTemp / 10 : null;
+    var memUsed = Math.max(0, (info.memTotal || 0) - (info.memAvail || 0));
+    var memFreePct = 100 - pctOf(memUsed, info.memTotal);
+    var stoUsed = Math.max(0, (info.stoTotal || 0) - (info.stoAvail || 0));
+    var stoUsedPct = pctOf(stoUsed, info.stoTotal);
+
+    var items = [];
+
+    if (!rooted) {
+      items.push(ios
+        ? { lv: 'warn', t: '未检测到越狱', d: 'iOS 沙盒限制下只能读取公开信息；内核频率、温度、内存等节点读不到。本软件只做只读的越狱检测，不改动任何系统设置。', a: null }
+        : { lv: 'warn', t: '未检测到 Root', d: '本软件需要 Root 来读取手机信息进行优化。当前以普通权限只能读取公开信息，部分内核参数与温控节点无法访问；如需完整能力请自行谨慎评估后获取 Root。', a: null });
+    } else {
+      items.push({ lv: 'ok', t: (ios ? '检测到越狱环境' : 'Root 环境已就绪') + '（' + rootFound + '）', d: ios ? '仅作只读检测提示；越狱设备请只安装可信来源的应用。' : '已可读取更完整的内核信息。建议只给可信应用授予 Root 权限，并保持 SELinux 为强制模式。', a: null });
+    }
+
+    if (ios && typeof info.thermal === 'number' && info.thermal >= 2) {
+      items.push({ lv: info.thermal >= 3 ? 'bad' : 'warn', t: '设备热状态' + (info.thermal >= 3 ? '严重过热' : '较热'), d: '建议暂停高负载使用、降低屏幕亮度，必要时取下手机壳散热，并避免边充边玩。', a: null });
+    }
+    if (ios && info.powerSave) {
+      items.push({ lv: 'ok', t: '低电量模式已开启', d: '电量偏低时保持开启能延长续航；电量充足时可在控制中心关闭。', a: null });
+    }
+
+    if (info.selinux === 'Permissive') {
+      items.push({ lv: 'warn', t: 'SELinux 处于宽容模式', d: '宽容模式会削弱系统隔离，非调试需要时建议切回 Enforcing（强制模式）。', a: null });
+    }
+
+    if (tempC != null) {
+      if (tempC >= 45) {
+        items.push({ lv: 'bad', t: '电池温度过高（' + fix(tempC, 1) + '°C）', d: '建议立即停止高负载使用，取下手机壳散热，并避免边充边玩。', a: null });
+      } else if (tempC >= 40) {
+        items.push({ lv: 'warn', t: '电池温度偏高（' + fix(tempC, 1) + '°C）', d: '建议降低屏幕亮度、暂停大型游戏，避免边充边玩。', a: null });
+      }
+    }
+
+    if (info.adb) {
+      items.push({ lv: 'warn', t: 'USB 调试已开启', d: '连接公共充电口或陌生电脑时建议关闭，避免设备被调试。', a: 'dev' });
+    }
+    if (info.devOptions) {
+      items.push({ lv: 'info', t: '开发者选项已开启', d: '日常使用不需要时可关闭，减少误改系统设置的风险。', a: 'dev' });
+    }
+    if (typeof info.animScale === 'number' && info.animScale > 1) {
+      items.push({ lv: 'info', t: '动画缩放偏高（' + animTxt(info.animScale) + '）', d: '建议调回 1x；想更跟手可以设成 0.5x。', a: 'dev' });
+    } else if (typeof info.animScale === 'number' && info.animScale > 0 && info.animScale < 1) {
+      items.push({ lv: 'ok', t: '动画缩放已调低（' + animTxt(info.animScale) + '）', d: '界面响应会更快；如觉得动画生硬，可在开发者选项调回 1x。', a: 'dev' });
+    }
+    if (info.screenTimeout > 120000) {
+      items.push({ lv: 'info', t: '屏幕休眠时间较长（' + timeoutTxt(info.screenTimeout) + '）', d: '缩短到 30 秒～1 分钟更省电。', a: 'display' });
+    }
+    if (stoUsedPct >= 85) {
+      items.push({ lv: 'warn', t: '存储空间紧张（已用 ' + stoUsedPct + '%）', d: '可用空间只剩 ' + bytes(info.stoAvail) + '，建议清理缓存和大文件。', a: ios ? null : 'storage' });
+    }
+    if (memFreePct <= 15) {
+      items.push({ lv: 'warn', t: '可用内存偏低（剩余 ' + memFreePct + '%）', d: '建议清理后台应用，或关闭不常用的自启动。', a: null });
+    }
+    if (battPct != null && !charging && battPct <= 20) {
+      items.push({ lv: 'warn', t: '电量偏低（' + battPct + '%）', d: '建议开启省电模式并尽快充电。', a: ios ? null : 'battery_saver' });
+    } else if (battPct != null && !charging && !info.powerSave && battPct <= 50) {
+      items.push({ lv: 'info', t: '可以开启省电模式', d: '当前电量 ' + battPct + '%，开启省电模式能延长续航。', a: ios ? null : 'battery_saver' });
+    } else if (battPct != null && charging && battPct >= 90) {
+      items.push({ lv: 'info', t: '电量已充至 ' + battPct + '%', d: '锂电池不必长时间保持 100%，充到 80%～90% 即可拔电。', a: null });
+    }
+
+    var deduct = 0, issueCount = 0;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].lv === 'bad') { deduct += 18; issueCount++; }
+      else if (items[i].lv === 'warn') { deduct += 12; issueCount++; }
+      else if (items[i].lv === 'info') { deduct += 4; issueCount++; }
+    }
+    var score = Math.max(35, 100 - deduct);
+    var label = score >= 90 ? '状态优秀' : score >= 78 ? '状态良好' : score >= 65 ? '状态一般' : '建议优化';
+
+    var h = '<h2 class="sec-title">推荐优化</h2>'
+      + '<div class="score-card"><div class="score-num">' + score + '<span>/100</span></div>'
+      + '<div><div class="score-title">' + label + '</div><div class="score-sub">'
+      + (issueCount > 0 ? '发现 ' + issueCount + ' 条可关注项，点「去设置」可直接跳转' : '没有发现需要调整的项目')
+      + '</div></div></div><div class="card">';
+    for (var j = 0; j < items.length; j++) {
+      var it = items[j];
+      h += '<div class="opt"><div class="opt-top"><span class="dot ' + it.lv + '"></span><span class="opt-title">' + esc(it.t) + '</span></div>'
+        + '<div class="opt-desc">' + esc(it.d) + '</div>'
+        + (it.a ? '<button class="opt-act" data-action="' + it.a + '">去设置 ›</button>' : '')
+        + '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  /* ---------- 数据加载 ---------- */
+  function loadInfo() {
+    if (!hasBridge()) {
+      sublineEl.textContent = '当前环境不支持读取系统信息';
+      liveEl.textContent = '离线预览';
+      return;
+    }
+    var raw = null;
+    try { raw = window.Sys.getInfo(); } catch (e) {}
+    if (!raw) return;
+    try {
+      lastInfo = JSON.parse(raw);
+      render(lastInfo);
+    } catch (e) {}
+  }
+
+  /* ---------- Root 授权校验（只读 su -c id，由用户点击触发） ---------- */
+  function onRootProbeClick() {
+    haptic();
+    if (probingRoot) return;
+    var has = false;
+    try { has = !!(window.Sys && typeof window.Sys.checkRootGrant === 'function'); } catch (e) {}
+    if (!has) { toast('当前版本不支持 Root 授权校验'); return; }
+    probingRoot = true;
+    if (lastInfo) render(lastInfo);
+    toast('正在请求 Root 授权，请在弹窗中选择「允许」');
+    call('checkRootGrant');
+  }
+
+  window.__onRootProbe = function (res) {
+    probingRoot = false;
+    if (typeof res === 'string') { try { res = JSON.parse(res); } catch (e) { res = null; } }
+    if (!res || !lastInfo) return;
+    var granted = !!res.granted;
+    lastInfo.rootGranted = granted;
+    lastInfo.rootProbe = granted ? 'granted' : 'failed';
+    lastInfo.rootGrantDetail = res.detail || '';
+    var checks = lastInfo.rootChecks || (lastInfo.rootChecks = []);
+    var hit = null;
+    for (var i = 0; i < checks.length; i++) {
+      if (checks[i].name === 'su 授权校验') { hit = checks[i]; break; }
+    }
+    if (!hit) { hit = { name: 'su 授权校验' }; checks.push(hit); }
+    hit.found = granted;
+    hit.detail = granted ? ('su -c id → ' + (res.detail || 'uid=0(root)')) : (res.detail || '未获得 su 授权（未 Root 或已拒绝）');
+    render(lastInfo);
+    haptic();
+    toast(granted ? '已识别 Root：已获得 su 授权' : '未获得 Root 授权（未 Root 或已拒绝）');
+  };
+
+  /* ---------- 复制报告 ---------- */
+  function buildReport(info) {
+    var pv = info.procVersion || '';
+    var clang = (pv.match(/clang version ([0-9][0-9A-Za-z._-]*)/) || [])[1] || '';
+    var abis = (info.abis || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean).join(' / ');
+    var ios = !!info.ios;
+    var rs = rootState(info);
+    var rooted = rs.rooted;
+    var rootFound = rs.found;
+    var battPct = (typeof info.battPct === 'number' && info.battPct >= 0) ? info.battPct + '%' : '-';
+
+    var pf = info.profile || {};
+    var pm = !!pf.matched;
+    var name = pm && pf.name ? pf.name : [info.manufacturer, info.model].filter(Boolean).join(' ');
+    var swVer = pm && pf.software ? pf.software : (info.display || '-');
+    var lines = [
+      'keneI Nest 设备报告',
+      '手机: ' + name + '（' + info.model + '）',
+      '软件版本: ' + swVer,
+      ios
+        ? '系统: iOS ' + info.android + ' (' + (info.buildId || '-') + ')'
+        : '系统: Android ' + info.android + ' (API ' + info.sdk + ') · 安全补丁 ' + (info.securityPatch || '-'),
+      '内核: ' + (ios ? 'Darwin ' : '') + (info.kernel || '-') + (clang ? ' (clang ' + clang + ')' : ''),
+      '架构: ' + [info.arch, abis].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(' / '),
+      '处理器: ' + ((pm && pf.soc) || info.soc || info.cpuName || '-') + ' · ' + info.cores + ' 核',
+      '频率: ' + ghz(info.freqMin) + ' – ' + ghz(info.freqMax) + ' · 当前均值 ' + ghz(info.freqNow),
+      '内存: 总 ' + bytes(info.memTotal) + ' / 可用 ' + bytes(info.memAvail) + ' / 已用 ' + pctOf(info.memTotal - info.memAvail, info.memTotal) + '%',
+      '存储: 总 ' + bytes(info.stoTotal) + ' / 可用 ' + bytes(info.stoAvail) + ' / 已用 ' + pctOf(info.stoTotal - info.stoAvail, info.stoTotal) + '%',
+      '电池: ' + battPct + ' · ' + battText(info) + ' · ' + tempText(info) + ' · ' + ((info.battVolt > 0) ? fix(info.battVolt / 1000, 2) + ' V' : '-'),
+      ios ? null : 'SELinux: ' + (info.selinux || '-'),
+      ios
+        ? '越狱: ' + (rooted ? ('检测到 ' + rootFound) : '未检测到')
+        : 'Root: ' + (rooted ? ('检测到 ' + rootFound) : '未检测到'),
+      '屏幕: ' + info.screenW + '×' + info.screenH + (ios ? ' · ' + (info.screenScale || 0) + 'x' : ' · ' + info.dpi + ' dpi') + ' · ' + fix(info.refreshRate || 0, 1) + ' Hz',
+      ios ? null : ('开机时长: ' + dur(info.elapsed) + ' · 深度睡眠 ' + dur(info.elapsed - info.uptime))
+    ].filter(Boolean);
+    if (pm) {
+      lines.splice(3, 0, '规格: ' + pf.batteryMah + ' mAh · ' + Number(pf.ramGB).toFixed(2) + ' GB 内存 · '
+        + pf.storageGB + ' GB 存储 · ' + pf.screenInch + ' 英寸 · ' + pf.charge + ' · ' + pf.platform);
+    }
+    return lines.join('\n');
+  }
+
+  /* ---------- 轻提示 ---------- */
+  function toast(msg) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.className = 'toast';
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1600);
+  }
+
+  /* ---------- 事件 ---------- */
+  document.getElementById('refreshBtn').addEventListener('click', function () {
+    haptic();
+    loadInfo();
+    toast('已刷新');
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    haptic();
+    if (!lastInfo) { toast('还没有数据'); return; }
+    call('copy', buildReport(lastInfo));
+    toast('报告已复制到剪贴板');
+  });
+
+  document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+
+  /* ---------- 开发者权限（App 内开关） ---------- */
+  var DEV_KEY = 'kerneIsu.dev';
+  var devOn = false;
+  try { devOn = window.localStorage.getItem(DEV_KEY) === '1'; } catch (e) {}
+
+  var devToggleEl = document.getElementById('devToggle');
+  var devHintEl = document.getElementById('devHint');
+  var phoneTestEl = document.getElementById('phoneTest');
+
+  function renderDev() {
+    devHintEl.textContent = devOn ? '（已开启）' : '（点击开启）';
+    devToggleEl.classList.toggle('on', devOn);
+    phoneTestEl.hidden = !devOn;
+  }
+
+  devToggleEl.addEventListener('click', function () {
+    devOn = !devOn;
+    try { window.localStorage.setItem(DEV_KEY, devOn ? '1' : '0'); } catch (e) {}
+    haptic();
+    renderDev();
+    if (devOn) toast('开发者权限已开启');
+  });
+
+  phoneTestEl.addEventListener('click', function () {
+    haptic();
+    toast('该功能正在测试阶段暂时不开放');
+  });
+
+  renderDev();
+
+  /* ---------- 更新公告 ---------- */
+  var NOTICES = {
+    Android: [
+      { ver: 'v4.5', latest: true, date: '2026-12-25', items: [
+        '图标换成红蓝配色：红色 → 蓝色对角渐变底，白色圆角方块，芯片棋盘格左上红 / 右下蓝 / 另两格白，上左引脚红、下右引脚蓝，中心是白色内核圆环核点',
+        '顶部品牌小标志的内核圆环同步改为红蓝渐变',
+        '功能与 v4.4 一致（keneI Nest、Root 授权校验、更新公告等）'
+      ] },
+      { ver: 'v4.4', date: '2026-12-25', items: [
+        '更换全新「内核感」图标：金色渐变底 + 白色圆角方块 + 黑色芯片棋盘格，四边带金色引脚、中心是内核圆环核点',
+        '应用改名为「keneI Nest」：桌面图标名称、App 顶部标题、复制报告与页脚同步更新；包名不变，可直接覆盖安装',
+        '界面右上角品牌小标志同步换成带金色内核圆环的版本'
+      ] },
+      { ver: 'v4.3', date: '2026-12-25', items: [
+        'Root 识别升级：新增「校验 Root 授权」按钮，点一下弹出 Root 管理器授权窗口，允许后立即识别为「已 Root」，下次打开自动识别（仅执行只读命令 su -c id，不改任何设置）',
+        '修复：旧版只扫描文件路径，普通应用权限读不到 /data/adb，真机明明已 Root 也会显示「未 Root」',
+        '被动扫描增强：新增 APatch、PATH 中的 su、/debug_ramdisk/su 等路径检查'
+      ] },
+      { ver: 'v4.2', date: '2026-12-25', items: [
+        '本次更新了 iPad 和苹果版本，APK 和 IPA 版本已隔离（安卓 4.2 / iOS 1.2 各自独立编号）',
+        '新增「更新公告」入口：标题右侧可随时查看安卓 / iOS 两端的版本更新记录',
+        '功能与 v4.1 一致：我的手机、Root 只读检测、推荐优化、开发者权限与手机测试'
+      ] },
+      { ver: 'v4.1', date: '2026-12-25', items: [
+        '新增「开发者权限（点击开启）」开关，开启后出现「手机测试」入口',
+        '「手机测试」点击提示：该功能正在测试阶段暂时不开放',
+        '版本号规则：小更新 +0.1，大更新 +1.0（本版起执行）'
+      ] },
+      { ver: 'v4.0', date: '2026-12-25', items: [
+        '首页改版为「我的手机」：机型名片 + 本机信息（OPPO A6x 5G / PLT140 内置规格）',
+        '电池新增额定容量、当前电量（mAh）、实时充电功率'
+      ] },
+      { ver: 'v3.0', date: '2026-12-25', items: [
+        '新增 Root 只读检测（KernelSU / Magisk / su 路径 / 系统签名 / SELinux）',
+        '未 Root 时提示「本软件需要 Root 来读取手机信息进行优化」',
+        '新增推荐优化评分（0–100）与「去设置」跳转、系统设置 · 只读分区'
+      ] },
+      { ver: 'v2.0', date: '2026-12-25', items: [
+        '应用改名 kerneIsu，改版为设备内核工具箱：内核 / 处理器 / 内存 / 存储 / 电池 / 系统信息面板'
+      ] },
+      { ver: 'v1.x', items: ['v1.0 首版待办清单「方格清单」；v1.1 更名为 kerneIsu'] }
+    ],
+    iOS: [
+      { ver: 'v1.4', latest: true, date: '2026-12-25', items: [
+        '图标换成红蓝配色（iPhone / iPad 全尺寸重绘）：红 → 蓝渐变底 + 红蓝芯片棋盘格，上左引脚红、下右引脚蓝，中心白色内核圆环节点',
+        '功能与 v1.3 一致（keneI Nest、iPad 大屏、更新公告等）'
+      ] },
+      { ver: 'v1.3', date: '2026-12-25', items: [
+        '更换全新「内核感」图标（iPhone / iPad 全尺寸重绘）：金色渐变底 + 白色圆角方块 + 芯片棋盘格，中心为内核圆环核点',
+        '应用改名为「keneI Nest」：主屏幕名称与 App 顶部标题同步更新；Bundle ID 不变',
+        '同步安卓版界面改动（Root 授权校验为安卓专属，iOS 不显示）'
+      ] },
+      { ver: 'v1.2', date: '2026-12-25', items: [
+        '本次更新了 iPad 和苹果版本，APK 和 IPA 版本已隔离（安卓 4.2 / iOS 1.2 各自独立编号）',
+        '新增「更新公告」入口，与安卓版同步展示两端更新记录',
+        '功能与 v1.1 一致：设备信息、只读越狱检测、推荐优化、开发者权限与手机测试'
+      ] },
+      { ver: 'v1.1', date: '2026-12-25', items: [
+        '支持 iPad：iPhone / iPad 通用，iPad 专属图标，横竖屏均可，内置 50 款 iPad 机型对照',
+        '大屏布局：宽度 ≥700pt 时内容居中 960pt、字号放大、四宫格指标变四列'
+      ] },
+      { ver: 'v1.0', date: '2026-12-25', items: [
+        'kerneIsu 首个 iOS 版本：设备信息面板（机型 / 系统 / 内存 / 存储 / 电量 / 屏幕 / uname 内核版本）',
+        '只读越狱检测（9 项）、推荐优化、系统状态 · 只读、开发者权限 + 手机测试'
+      ] }
+    ]
+  };
+
+  function renderNotices() {
+    var h = '';
+    ['Android', 'iOS'].forEach(function (plat) {
+      h += '<div class="rel-plat"><span class="pd' + (plat === 'iOS' ? ' ios' : '') + '"></span>' + plat + '</div>';
+      var list = NOTICES[plat] || [];
+      for (var i = 0; i < list.length; i++) {
+        var n = list[i];
+        h += '<div class="rel"><div class="rel-top"><span class="rel-ver">' + esc(n.ver) + '</span>'
+          + (n.latest ? '<span class="rel-tag latest">最新</span>' : '')
+          + (n.date ? '<span class="rel-date">' + esc(n.date) + '</span>' : '')
+          + '</div><ul class="rel-list">';
+        for (var j = 0; j < n.items.length; j++) h += '<li>' + esc(n.items[j]) + '</li>';
+        h += '</ul></div>';
+      }
+    });
+    return h;
+  }
+
+  var noticeMaskEl = document.getElementById('noticeMask');
+  var noticeBodyEl = document.getElementById('noticeBody');
+  noticeBodyEl.innerHTML = renderNotices();
+
+  function openNotice() { haptic(); noticeMaskEl.hidden = false; }
+  function closeNotice() { noticeMaskEl.hidden = true; }
+
+  document.getElementById('noticeBtn').addEventListener('click', openNotice);
+  document.getElementById('noticeClose').addEventListener('click', closeNotice);
+  noticeMaskEl.addEventListener('click', function (e) { if (e.target === noticeMaskEl) closeNotice(); });
+
+  /* ---------- 启动 ---------- */
+  loadInfo();
+  setInterval(function () {
+    if (!document.hidden) loadInfo();
+  }, 10000);
+})();
+</script>
+</body>
+</html>
