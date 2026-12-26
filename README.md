@@ -1,5 +1,9 @@
 # keneI Nest（原 kerneIsu）—— 设备内核工具箱
 
+## 下载（GitHub Releases）
+- 安卓 APK（v4.5，已签名）：https://github.com/pjfbdjpb5r-alt/keneI-Nest/releases/tag/v4.5
+- iOS 未签名 IPA（v1.4，需自签）：https://github.com/pjfbdjpb5r-alt/keneI-Nest/releases/tag/ios-v1.4
+
 一个纯离线的安卓系统信息面板：打开就能看到内核版本、CPU、内存、存储、电池、SELinux / Root 状态等设备「内核级」数据。图标由用户提供的棋盘格图案重制。
 
 - 包名：`com.fangge.checklist`（沿用首版，保证可覆盖安装）
